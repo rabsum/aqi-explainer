@@ -1,19 +1,641 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>aqi-explainer</title>
-  <meta name="description" content="Timely problem-solver: explain Air Quality Index readings and what actions to take.">
+  <title>AQI Field Guide — Read the Air, Know What to Do</title>
+  <meta name="description" content="Turn PM2.5, PM10, NO2, O3, CO and SO2 readings into India's CPCB National AQI, with health advice, a sub-index chart and practical actions for hazy days.">
+  <meta name="theme-color" content="#0c1512">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230c1512'/%3E%3Ccircle cx='20' cy='20' r='15' fill='none' stroke='%23f0b44c' stroke-width='3'/%3E%3Cpath d='M12 22c2.5-3 5-3 8 0s5.5 3 8 0' fill='none' stroke='%23f4ecd9' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <h1>aqi-explainer</h1>
-    <p id="tagline">Timely problem-solver: explain Air Quality Index readings and what actions to take.</p>
-    <canvas id="stage" width="640" height="400" aria-label="app canvas"></canvas>
-    <p class="hint">Starter scaffold. Implementation in progress.</p>
+  <a class="skip-link" href="#calculator">Skip to the AQI calculator</a>
+
+  <div id="offline-banner" class="offline-banner" role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4-2.4M19 13a10 10 0 0 0-8.6-2.9M2 9a15 15 0 0 1 6.4-3.6M22 9a15 15 0 0 0-9.8-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span>You're offline. The calculator still works and saved data is shown where available.</span>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="AQI Field Guide home">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M20 3a17 17 0 0 1 14.7 8.5" fill="none" stroke="#49b46a" stroke-width="3"/>
+        <path d="M34.7 11.5a17 17 0 0 1 0 17" fill="none" stroke="#f1c644" stroke-width="3"/>
+        <path d="M34.7 28.5A17 17 0 0 1 20 37" fill="none" stroke="#f08b3a" stroke-width="3"/>
+        <path d="M20 37a17 17 0 0 1-14.7-8.5" fill="none" stroke="#b4475f" stroke-width="3"/>
+        <path d="M5.3 28.5a17 17 0 0 1 0-17" fill="none" stroke="#7ec4b0" stroke-width="3"/>
+        <path d="M5.3 11.5A17 17 0 0 1 20 3" fill="none" stroke="#b3c94c" stroke-width="3"/>
+        <path d="M12 21.5c2.5-3 5-3 8 0s5.5 3 8 0" fill="none" stroke="#f4ecd9" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M13.5 16.5c2-2.2 4-2.2 6 0" fill="none" stroke="#f0b44c" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-text"><span class="brand-strong">AQI</span> <em>Field Guide</em></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#calculator">Calculator</a>
+      <a href="#scale">Scale</a>
+      <a href="#playbook">Playbook</a>
+      <a href="#dispatch">Dispatch</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>CPCB National Air Quality Index <span class="eyebrow-sep" aria-hidden="true">/</span> works offline</p>
+        <h1 id="hero-title">Know what you're <em>breathing.</em></h1>
+        <p class="lede">Six pollutant readings become one Indian AQI number — with the health meaning, the actions that actually help, and a little perspective for the hazy days.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#calculator">
+            Read your air
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#scale">How the scale works</a>
+        </div>
+        <dl class="hero-stats" aria-label="At a glance">
+          <div>
+            <dt>Pollutants</dt>
+            <dd><span class="counter" data-count="6">6</span></dd>
+          </div>
+          <div>
+            <dt>AQI bands</dt>
+            <dd><span class="counter" data-count="6">6</span></dd>
+          </div>
+          <div>
+            <dt>Top of scale</dt>
+            <dd><span class="counter" data-count="500">500</span></dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <canvas id="haze-canvas"></canvas>
+        <svg class="hero-illustration" viewBox="0 0 560 480" role="presentation">
+          <defs>
+            <radialGradient id="lensGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f0b44c" stop-opacity=".45"/>
+              <stop offset="55%" stop-color="#f0b44c" stop-opacity=".12"/>
+              <stop offset="100%" stop-color="#f0b44c" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="lensDisc" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7cf7b"/>
+              <stop offset="60%" stop-color="#e7a53e"/>
+              <stop offset="100%" stop-color="#b86f2d"/>
+            </linearGradient>
+            <linearGradient id="hazeBand" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f4ecd9" stop-opacity="0"/>
+              <stop offset="35%" stop-color="#f4ecd9" stop-opacity=".16"/>
+              <stop offset="70%" stop-color="#f0b44c" stop-opacity=".13"/>
+              <stop offset="100%" stop-color="#f4ecd9" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="towerFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1b3229"/>
+              <stop offset="100%" stop-color="#0a1411"/>
+            </linearGradient>
+            <clipPath id="discClip">
+              <circle cx="360" cy="168" r="70"/>
+            </clipPath>
+          </defs>
+
+          <circle cx="360" cy="168" r="190" fill="url(#lensGlow)"/>
+          <circle cx="360" cy="168" r="118" fill="none" stroke="#f4ecd9" stroke-opacity=".14" stroke-width="1" stroke-dasharray="2 9"/>
+          <circle cx="360" cy="168" r="96" fill="none" stroke="#f4ecd9" stroke-opacity=".18" stroke-width="1"/>
+          <circle cx="360" cy="168" r="70" fill="url(#lensDisc)"/>
+          <g clip-path="url(#discClip)">
+            <rect x="280" y="142" width="170" height="9" fill="#0c1512" opacity=".22"/>
+            <rect x="280" y="163" width="170" height="6" fill="#0c1512" opacity=".18"/>
+            <rect x="280" y="184" width="170" height="12" fill="#0c1512" opacity=".24"/>
+          </g>
+          <circle cx="360" cy="168" r="86" fill="none" stroke="#f0b44c" stroke-opacity=".65" stroke-width="2" stroke-dasharray="18 12 4 12" class="slow-spin"/>
+
+          <path class="wind wind-a" d="M30 120 C120 98 168 138 244 120 S340 84 420 108" fill="none" stroke="#f4ecd9" stroke-opacity=".38" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="140 28"/>
+          <path class="wind wind-b" d="M70 214 C160 190 232 232 316 208 S436 176 530 204" fill="none" stroke="#7ec4b0" stroke-opacity=".34" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="90 22"/>
+          <path class="wind wind-c" d="M24 286 C110 264 180 300 270 278 S420 250 548 278" fill="none" stroke="#f0b44c" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="60 26"/>
+
+          <path d="M78 92c6-6 12-6 18 0M100 78c5-5 10-5 15 0" fill="none" stroke="#f4ecd9" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+
+          <ellipse cx="280" cy="392" rx="250" ry="34" fill="url(#hazeBand)" class="haze-drift"/>
+          <ellipse cx="250" cy="430" rx="290" ry="26" fill="url(#hazeBand)" class="haze-drift haze-delay"/>
+
+          <g class="skyline">
+            <rect x="36" y="336" width="50" height="122" rx="2" fill="#142720"/>
+            <rect x="44" y="350" width="8" height="10" fill="#f0b44c" opacity=".55"/>
+            <rect x="58" y="350" width="8" height="10" fill="#f4ecd9" opacity=".2"/>
+            <rect x="72" y="350" width="6" height="10" fill="#f0b44c" opacity=".35"/>
+            <rect x="44" y="370" width="8" height="10" fill="#f4ecd9" opacity=".16"/>
+            <rect x="58" y="370" width="8" height="10" fill="#f0b44c" opacity=".4"/>
+            <rect x="72" y="370" width="6" height="10" fill="#f4ecd9" opacity=".2"/>
+            <rect x="44" y="390" width="8" height="10" fill="#f0b44c" opacity=".28"/>
+            <rect x="58" y="390" width="8" height="10" fill="#f4ecd9" opacity=".18"/>
+
+            <rect x="98" y="282" width="42" height="176" rx="2" fill="url(#towerFill)"/>
+            <rect x="105" y="266" width="28" height="18" rx="2" fill="#1b3229"/>
+            <line x1="119" y1="242" x2="119" y2="266" stroke="#f4ecd9" stroke-opacity=".4" stroke-width="1.5"/>
+            <circle cx="119" cy="240" r="2.2" fill="#e25850"/>
+            <rect x="106" y="300" width="6" height="8" fill="#f0b44c" opacity=".5"/>
+            <rect x="118" y="300" width="6" height="8" fill="#f4ecd9" opacity=".18"/>
+            <rect x="128" y="300" width="6" height="8" fill="#f0b44c" opacity=".35"/>
+            <rect x="106" y="322" width="6" height="8" fill="#f4ecd9" opacity=".15"/>
+            <rect x="118" y="322" width="6" height="8" fill="#f0b44c" opacity=".36"/>
+            <rect x="128" y="322" width="6" height="8" fill="#f4ecd9" opacity=".16"/>
+
+            <path d="M166 368c0-30 18-52 46-52s46 22 46 52v90h-92z" fill="#12231d"/>
+            <path d="M186 368c0-18 10-32 26-32s26 14 26 32v90h-52z" fill="#0b1613"/>
+            <path d="M210 334c0-12 2-20 4-26M214 308v-10" fill="none" stroke="#f0b44c" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="214" cy="294" r="3" fill="#f0b44c"/>
+
+            <rect x="276" y="306" width="64" height="152" rx="2" fill="#162a22"/>
+            <rect x="286" y="320" width="44" height="5" fill="#f4ecd9" opacity=".12"/>
+            <rect x="286" y="338" width="10" height="9" fill="#f0b44c" opacity=".45"/>
+            <rect x="302" y="338" width="10" height="9" fill="#f4ecd9" opacity=".18"/>
+            <rect x="318" y="338" width="10" height="9" fill="#f0b44c" opacity=".3"/>
+            <rect x="286" y="358" width="10" height="9" fill="#f4ecd9" opacity=".15"/>
+            <rect x="302" y="358" width="10" height="9" fill="#f0b44c" opacity=".4"/>
+            <rect x="318" y="358" width="10" height="9" fill="#f4ecd9" opacity=".14"/>
+
+            <rect x="352" y="344" width="74" height="114" rx="2" fill="#0f1d18"/>
+            <rect x="364" y="360" width="12" height="8" fill="#f0b44c" opacity=".4"/>
+            <rect x="384" y="360" width="12" height="8" fill="#f4ecd9" opacity=".14"/>
+            <rect x="404" y="360" width="10" height="8" fill="#f0b44c" opacity=".26"/>
+            <rect x="364" y="380" width="12" height="8" fill="#f4ecd9" opacity=".12"/>
+            <rect x="384" y="380" width="12" height="8" fill="#f0b44c" opacity=".32"/>
+
+            <rect x="438" y="264" width="34" height="194" rx="2" fill="url(#towerFill)"/>
+            <path d="M449 264l6-34 6 34z" fill="#1b3229"/>
+            <line x1="455" y1="220" x2="455" y2="230" stroke="#f4ecd9" stroke-opacity=".45" stroke-width="1.5"/>
+            <rect x="445" y="284" width="5" height="8" fill="#f0b44c" opacity=".45"/>
+            <rect x="456" y="284" width="5" height="8" fill="#f4ecd9" opacity=".16"/>
+            <rect x="445" y="306" width="5" height="8" fill="#f4ecd9" opacity=".15"/>
+            <rect x="456" y="306" width="5" height="8" fill="#f0b44c" opacity=".35"/>
+
+            <rect x="482" y="356" width="44" height="102" rx="2" fill="#13251f"/>
+            <rect x="490" y="372" width="8" height="8" fill="#f0b44c" opacity=".32"/>
+            <rect x="508" y="372" width="8" height="8" fill="#f4ecd9" opacity=".15"/>
+
+            <rect x="0" y="454" width="560" height="26" fill="#0a1411"/>
+            <path d="M0 454h560" stroke="#f4ecd9" stroke-opacity=".12" stroke-width="1"/>
+          </g>
+        </svg>
+        <div class="art-tag art-tag-a">6 pollutants <span aria-hidden="true">→</span> 1 signal</div>
+        <div class="art-tag art-tag-b">CPCB scale · 0—500</div>
+      </div>
+    </section>
+
+    <section id="calculator" class="section calculator" aria-labelledby="calc-title">
+      <div class="section-head reveal">
+        <p class="section-index"><span>01</span> Read the air</p>
+        <h2 id="calc-title">Turn six readings into<br class="wide-br"> one clear signal.</h2>
+        <p class="section-intro">Enter daily concentrations from a CPCB bulletin or monitor. Leave any pollutant blank if you don't have it — the overall AQI is the highest sub-index.</p>
+      </div>
+
+      <div class="calc-layout">
+        <form id="aqi-form" class="panel form-panel reveal" novalidate>
+          <div class="preset-row" role="group" aria-label="Load a sample scene">
+            <span class="preset-label">Try a scene</span>
+            <div class="preset-chips">
+              <button type="button" class="chip" data-preset="clear">Clear hill morning</button>
+              <button type="button" class="chip" data-preset="city">City rush hour</button>
+              <button type="button" class="chip" data-preset="diwali">Diwali night</button>
+              <button type="button" class="chip" data-preset="coastal">Coastal breeze</button>
+            </div>
+          </div>
+
+          <div class="inputs-grid">
+            <div class="field">
+              <label for="in-pm25"><span class="field-name">PM<sub>2.5</sub></span><span class="field-tag">24h</span></label>
+              <div class="input-wrap">
+                <input id="in-pm25" name="pm25" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 58" autocomplete="off" aria-describedby="hint-pm25">
+                <span class="unit">µg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-pm25">Fine particles · Good up to 30</p>
+            </div>
+            <div class="field">
+              <label for="in-pm10"><span class="field-name">PM<sub>10</sub></span><span class="field-tag">24h</span></label>
+              <div class="input-wrap">
+                <input id="in-pm10" name="pm10" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 112" autocomplete="off" aria-describedby="hint-pm10">
+                <span class="unit">µg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-pm10">Coarse dust · Good up to 50</p>
+            </div>
+            <div class="field">
+              <label for="in-no2"><span class="field-name">NO<sub>2</sub></span><span class="field-tag">24h</span></label>
+              <div class="input-wrap">
+                <input id="in-no2" name="no2" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 46" autocomplete="off" aria-describedby="hint-no2">
+                <span class="unit">µg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-no2">Traffic &amp; combustion · Good up to 40</p>
+            </div>
+            <div class="field">
+              <label for="in-o3"><span class="field-name">O<sub>3</sub></span><span class="field-tag">8h</span></label>
+              <div class="input-wrap">
+                <input id="in-o3" name="o3" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 72" autocomplete="off" aria-describedby="hint-o3">
+                <span class="unit">µg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-o3">Ground-level ozone · Good up to 50</p>
+            </div>
+            <div class="field">
+              <label for="in-co"><span class="field-name">CO</span><span class="field-tag">8h</span></label>
+              <div class="input-wrap">
+                <input id="in-co" name="co" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 1.4" autocomplete="off" aria-describedby="hint-co">
+                <span class="unit">mg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-co">Carbon monoxide · Good up to 1.0</p>
+            </div>
+            <div class="field">
+              <label for="in-so2"><span class="field-name">SO<sub>2</sub></span><span class="field-tag">24h</span></label>
+              <div class="input-wrap">
+                <input id="in-so2" name="so2" type="number" inputmode="decimal" min="0" step="0.1" placeholder="e.g. 22" autocomplete="off" aria-describedby="hint-so2">
+                <span class="unit">µg/m³</span>
+              </div>
+              <p class="field-hint" id="hint-so2">Sulphur dioxide · Good up to 40</p>
+            </div>
+          </div>
+
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Calculate AQI</button>
+            <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+            <span id="sample-badge" class="sample-badge">Sample reading</span>
+          </div>
+          <p class="form-note">Runs entirely in your browser — readings never leave this page. Rounded to the nearest integer using the CPCB linear sub-index formula.</p>
+        </form>
+
+        <article id="result-card" class="panel result-panel reveal" aria-labelledby="result-heading">
+          <p class="sr-only" id="result-heading">Your AQI result</p>
+          <div class="result-top">
+            <div class="gauge-wrap">
+              <svg id="gauge" viewBox="0 0 360 236" role="img" aria-labelledby="gauge-title gauge-desc">
+                <title id="gauge-title">AQI gauge</title>
+                <desc id="gauge-desc">Dial showing the overall AQI from 0 to 500</desc>
+                <g id="gauge-arcs"></g>
+                <g id="gauge-ticks"></g>
+                <g id="gauge-needle" transform="rotate(-90 180 184)">
+                  <line x1="180" y1="184" x2="180" y2="86" stroke="#f4ecd9" stroke-width="2.5" stroke-linecap="round"/>
+                  <polygon points="180,78 175,96 185,96" fill="#f4ecd9"/>
+                </g>
+                <circle cx="180" cy="184" r="9" fill="#0c1512" stroke="#f4ecd9" stroke-width="2"/>
+                <circle cx="180" cy="184" r="3" fill="#f0b44c"/>
+              </svg>
+              <div class="gauge-readout">
+                <span class="gauge-label">AQI</span>
+                <span class="gauge-number" id="aqi-value">—</span>
+                <span class="gauge-category" id="gauge-category">Awaiting reading</span>
+              </div>
+            </div>
+
+            <div class="result-summary">
+              <div class="category-badge band-neutral" id="category-badge">
+                <span class="pips" id="category-pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <span id="aqi-category">Awaiting readings</span>
+              </div>
+              <p class="result-note" id="aqi-range-note">Enter at least one pollutant and press calculate to read the air.</p>
+              <p class="primary-pollutant" id="primary-pollutant" hidden></p>
+              <div class="result-meta" id="result-meta" hidden>
+                <span class="meta-chip" id="meta-band">0–50 · Good</span>
+                <span class="meta-chip meta-chip-quiet" id="meta-count">0 of 6 pollutants</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="advice-block">
+            <div class="advice-col">
+              <h3>What this means</h3>
+              <p id="health-impact">Health guidance for each CPCB band appears here once a reading is calculated.</p>
+            </div>
+            <div class="advice-col">
+              <h3>What to do now</h3>
+              <ul id="action-list" class="action-list">
+                <li>Enter your readings on the left to get tailored actions.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="result-disclaimer">General guidance based on CPCB AQI categories — not medical advice. Follow your local official AQI bulletin and a doctor's advice for your own conditions.</p>
+        </article>
+      </div>
+
+      <div class="panel chart-panel reveal" aria-labelledby="chart-title">
+        <div class="chart-head">
+          <div>
+            <p class="panel-label">Sub-index breakdown</p>
+            <h3 id="chart-title">Each pollutant gets its own 0–500 score.</h3>
+          </div>
+          <p class="chart-note">Bars scale to the full 0–500 AQI range. Overall AQI is the highest sub-index — that pollutant is the main driver.</p>
+        </div>
+        <div class="chart-axis" aria-hidden="true">
+          <span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
+        </div>
+        <div id="subindex-chart" class="subindex-chart"></div>
+        <svg class="chart-watermark" viewBox="0 0 120 60" aria-hidden="true">
+          <path d="M4 46c14-18 28-18 42 0s28 18 42 0 22-12 28-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M12 32c10-12 20-12 30 0s20 12 30 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </section>
+
+    <section id="scale" class="section scale-section" aria-labelledby="scale-title">
+      <div class="scale-intro reveal">
+        <p class="section-index"><span>02</span> Decode the scale</p>
+        <h2 id="scale-title">Six bands, one decision ladder.</h2>
+        <p>The CPCB National AQI runs from 0 to 500. Your overall number is the maximum of six pollutant sub-indices; higher bands call for stronger protection.</p>
+        <p class="scale-pointer" id="scale-pointer" hidden></p>
+        <details class="breakpoints">
+          <summary>
+            <span>View the CPCB breakpoint table</span>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="table-scroll" role="region" aria-label="CPCB AQI breakpoint table" tabindex="0">
+            <table>
+              <caption>CPCB National AQI concentration breakpoints (sub-index ranges)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pollutant</th>
+                  <th scope="col">Avg</th>
+                  <th scope="col">Good<br>0–50</th>
+                  <th scope="col">Satisfactory<br>51–100</th>
+                  <th scope="col">Moderate<br>101–200</th>
+                  <th scope="col">Poor<br>201–300</th>
+                  <th scope="col">Very Poor<br>301–400</th>
+                  <th scope="col">Severe<br>401–500</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">PM<sub>2.5</sub> <small>µg/m³</small></th><td>24h</td><td>0–30</td><td>31–60</td><td>61–90</td><td>91–120</td><td>121–250</td><td>250+</td></tr>
+                <tr><th scope="row">PM<sub>10</sub> <small>µg/m³</small></th><td>24h</td><td>0–50</td><td>51–100</td><td>101–250</td><td>251–350</td><td>351–430</td><td>430+</td></tr>
+                <tr><th scope="row">NO<sub>2</sub> <small>µg/m³</small></th><td>24h</td><td>0–40</td><td>41–80</td><td>81–180</td><td>181–280</td><td>281–400</td><td>400+</td></tr>
+                <tr><th scope="row">SO<sub>2</sub> <small>µg/m³</small></th><td>24h</td><td>0–40</td><td>41–80</td><td>81–380</td><td>381–800</td><td>801–1600</td><td>1600+</td></tr>
+                <tr><th scope="row">O<sub>3</sub> <small>µg/m³</small></th><td>8h</td><td>0–50</td><td>51–100</td><td>101–168</td><td>169–208</td><td>209–748</td><td>748+</td></tr>
+                <tr><th scope="row">CO <small>mg/m³</small></th><td>8h</td><td>0–1.0</td><td>1.1–2.0</td><td>2.1–10</td><td>10.1–17</td><td>17.1–34</td><td>34+</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-caption">Concentrations above the top published breakpoint are reported as 500+ (Severe). Source: Central Pollution Control Board, <a href="https://cpcb.nic.in/National-Air-Quality-Index/" target="_blank" rel="noopener">National Air Quality Index</a>.</p>
+        </details>
+      </div>
+
+      <ol class="scale-list" id="scale-list">
+        <li class="scale-row reveal" data-band="good" style="--band:var(--good);--band-text:var(--good-text);--band-soft:rgba(73,180,106,.12)">
+          <div class="scale-range">0–50</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Good</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Minimal impact on health. Air feels clean for most people.</p>
+            <p class="scale-do">Open the windows, walk or cycle outside, and air the room while cooking is done.</p>
+          </div>
+        </li>
+        <li class="scale-row reveal" data-band="satisfactory" style="--band:var(--sat);--band-text:var(--sat-text);--band-soft:rgba(179,201,76,.12)">
+          <div class="scale-range">51–100</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Satisfactory</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Minor breathing discomfort for sensitive people.</p>
+            <p class="scale-do">Most people can carry on outdoors. If you have asthma or heart trouble, keep reliever medicine close and shorten hard workouts.</p>
+          </div>
+        </li>
+        <li class="scale-row reveal" data-band="moderate" style="--band:var(--mod);--band-text:var(--mod-text);--band-soft:rgba(241,198,68,.12)">
+          <div class="scale-range">101–200</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Moderate</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Breathing discomfort for people with lungs, asthma and heart disease.</p>
+            <p class="scale-do">Sensitive groups should ease off long or heavy outdoor exertion. Keep windows closed during peak traffic and watch for coughing or eye irritation.</p>
+          </div>
+        </li>
+        <li class="scale-row reveal" data-band="poor" style="--band:var(--poor);--band-text:var(--poor-text);--band-soft:rgba(240,139,58,.12)">
+          <div class="scale-range">201–300</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Poor</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Breathing discomfort to most people on prolonged exposure.</p>
+            <p class="scale-do">Skip outdoor exercise, close windows and doors, and wear a well-fitted N95 for essential trips. Run a purifier or damp-mop indoors instead of sweeping dust.</p>
+          </div>
+        </li>
+        <li class="scale-row reveal" data-band="verypoor" style="--band:var(--vpoor);--band-text:var(--vpoor-text);--band-soft:rgba(226,88,80,.12)">
+          <div class="scale-range">301–400</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Very Poor</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Respiratory illness on prolonged exposure.</p>
+            <p class="scale-do">Stay indoors with windows sealed, avoid all outdoor exertion, and mask up with a fitted N95 for essential trips. Seek medical advice early if you have a heart or lung condition.</p>
+          </div>
+        </li>
+        <li class="scale-row reveal" data-band="severe" style="--band:var(--severe);--band-text:var(--severe-text);--band-soft:rgba(180,71,95,.14)">
+          <div class="scale-range">401–500</div>
+          <div class="scale-body">
+            <div class="scale-title-row">
+              <span class="scale-swatch" aria-hidden="true"></span>
+              <h3>Severe</h3>
+              <span class="you-badge">Your reading</span>
+            </div>
+            <p class="scale-impact">Affects healthy people and seriously impacts those with existing disease.</p>
+            <p class="scale-do">Remain indoors and keep rooms sealed. Children, older adults, pregnant people and anyone with heart or lung disease should avoid outdoor activity entirely. Use a HEPA purifier if you have one and call a doctor for chest pain or breathing trouble.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="playbook" class="section playbook" aria-labelledby="playbook-title">
+      <div class="section-head reveal">
+        <p class="section-index"><span>03</span> Clean-air playbook</p>
+        <h2 id="playbook-title">Small moves that matter when the air turns.</h2>
+        <p class="section-intro">Four practical habits, ordered from your front door to your lungs. Use them alongside the reading above.</p>
+      </div>
+      <div class="playbook-grid">
+        <article class="move reveal">
+          <div class="move-head">
+            <span class="move-num">01</span>
+            <svg class="move-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M10 29 32 12l22 17v24H38V37H26v16H10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M17 33h9M17 43h5M45 30c-4 0-7 3-7 7s3 7 7 7M38 37h8" fill="none" stroke="#f0b44c" stroke-width="2" stroke-linecap="round"/>
+              <path d="M48 7c3 3 4 6 0 10M54 5c4 4 5 9 0 14" fill="none" stroke="#7ec4b0" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Seal, then purify</h3>
+          <p>Close windows and doors facing roads or smoke. Run a HEPA purifier in the room you use most, or damp-mop floors and wipe surfaces instead of dry sweeping. Skip incense, mosquito coils and wood or coal fires indoors.</p>
+        </article>
+        <article class="move reveal">
+          <div class="move-head">
+            <span class="move-num">02</span>
+            <svg class="move-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M22 20c-7 4-11 12-11 21 0 11 8 17 15 17s10-4 12-9h8c2 5 5 9 12 9 7 0 15-6 15-17 0-9-4-17-11-21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M22 20c3-2 6-3 10-3s7 1 10 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M21 36c4 1 7 3 9 6M43 36c-4 1-7 3-9 6" fill="none" stroke="#f0b44c" stroke-width="2" stroke-linecap="round"/>
+              <path d="M26 44h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Mask the right way</h3>
+          <p>A well-fitted N95 or FFP2 respirator filters fine particles far better than a cloth or surgical mask. Check the seal over your nose and cheeks, keep facial hair clear of the edge, and replace the mask when it gets damp or soiled.</p>
+        </article>
+        <article class="move reveal">
+          <div class="move-head">
+            <span class="move-num">03</span>
+            <svg class="move-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="2.2"/>
+              <path d="M32 18v15l10 6" fill="none" stroke="#f0b44c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 15h9M47 49h9" fill="none" stroke="#7ec4b0" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Time your moves</h3>
+          <p>Shift walks, errands and exercise to cleaner hours — often after rain or when traffic thins. Postpone long outdoor workouts entirely on Poor or worse days, and choose a quieter side street over a main road.</p>
+        </article>
+        <article class="move reveal">
+          <div class="move-head">
+            <span class="move-num">04</span>
+            <svg class="move-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 54S10 42 10 25a11 11 0 0 1 22-5 11 11 0 0 1 22 5c0 17-22 29-22 29z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M32 20v18M24 29c4 1 6 3 8 6M40 29c-4 1-6 3-8 6" fill="none" stroke="#f0b44c" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>Shield the vulnerable</h3>
+          <p>Children, older adults, pregnant people and anyone with asthma, COPD or heart disease feel bad air first. Keep their medicines within reach, make indoor play plans, and seek medical help early for wheeze, chest pain or breathlessness.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="dispatch" class="section dispatch" aria-labelledby="dispatch-title">
+      <div class="section-head reveal">
+        <p class="section-index"><span>04</span> Dispatch</p>
+        <h2 id="dispatch-title">Air notes, old wisdom &amp; indoor-friendly work.</h2>
+        <p class="section-intro" id="dispatch-context">The calculator stays in your browser. A public-domain proverb and live remote roles from Remote OK add a little perspective for hazy days.</p>
+      </div>
+
+      <div class="dispatch-grid">
+        <article class="panel proverb-panel reveal" aria-labelledby="proverb-title">
+          <div class="panel-head">
+            <div>
+              <p class="panel-label">PositiveQuotation <span class="live-dot" aria-hidden="true"></span> live</p>
+              <h3 id="proverb-title">A proverb for the haze</h3>
+            </div>
+            <svg class="proverb-mark" viewBox="0 0 72 56" aria-hidden="true">
+              <path d="M4 34C4 19 14 8 30 4l3 7c-9 3-14 9-15 17h12v24H4zM36 34c0-15 10-26 26-30l3 7c-9 3-14 9-15 17h12v24H36z" fill="currentColor" opacity=".28"/>
+            </svg>
+          </div>
+          <div id="proverb-body" class="proverb-body" aria-live="polite">
+            <div class="skeleton skeleton-quote" aria-hidden="true"></div>
+            <div class="skeleton skeleton-line" aria-hidden="true"></div>
+            <div class="skeleton skeleton-line short" aria-hidden="true"></div>
+            <span class="sr-only">Loading proverb…</span>
+          </div>
+          <div class="panel-foot">
+            <button type="button" id="proverb-next" class="btn btn-small" disabled>Another proverb</button>
+            <button type="button" id="proverb-retry" class="btn btn-small btn-ghost" hidden>Retry feed</button>
+            <span id="proverb-status" class="status-line" role="status"></span>
+          </div>
+        </article>
+
+        <article class="panel jobs-panel reveal" aria-labelledby="jobs-title">
+          <div class="panel-head">
+            <div>
+              <p class="panel-label">Remote OK <span class="live-dot" aria-hidden="true"></span> live</p>
+              <h3 id="jobs-title">Remote roles for indoor days</h3>
+            </div>
+            <svg class="jobs-mark" viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="10" y="18" width="44" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M24 18v-5h16v5M10 31h44M28 35h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="50" cy="14" r="6" fill="none" stroke="#f0b44c" stroke-width="2"/>
+              <path d="M50 10v4l2.5 2" fill="none" stroke="#f0b44c" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="jobs-controls">
+            <label class="sr-only" for="job-search">Search remote jobs</label>
+            <div class="search-wrap">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <input id="job-search" type="search" placeholder="Search role, company or tag…" autocomplete="off">
+            </div>
+            <div class="job-filters" role="group" aria-label="Filter jobs by field">
+              <button type="button" class="chip chip-filter is-active" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="chip chip-filter" data-filter="engineering" aria-pressed="false">Engineering</button>
+              <button type="button" class="chip chip-filter" data-filter="design" aria-pressed="false">Design</button>
+              <button type="button" class="chip chip-filter" data-filter="health" aria-pressed="false">Health</button>
+              <button type="button" class="chip chip-filter" data-filter="business" aria-pressed="false">Business</button>
+              <button type="button" class="chip chip-filter" data-filter="support" aria-pressed="false">Support</button>
+            </div>
+          </div>
+
+          <div id="jobs-list" class="jobs-list" aria-live="polite">
+            <div class="job-skeleton" aria-hidden="true">
+              <div class="skeleton skeleton-avatar"></div>
+              <div class="job-skeleton-body">
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line short"></div>
+              </div>
+            </div>
+            <div class="job-skeleton" aria-hidden="true">
+              <div class="skeleton skeleton-avatar"></div>
+              <div class="job-skeleton-body">
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line short"></div>
+              </div>
+            </div>
+            <div class="job-skeleton" aria-hidden="true">
+              <div class="skeleton skeleton-avatar"></div>
+              <div class="job-skeleton-body">
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line short"></div>
+              </div>
+            </div>
+            <span class="sr-only">Loading remote jobs…</span>
+          </div>
+
+          <div class="panel-foot">
+            <button type="button" id="jobs-more" class="btn btn-small" hidden>More roles</button>
+            <button type="button" id="jobs-retry" class="btn btn-small btn-ghost" hidden>Retry feed</button>
+            <span id="jobs-status" class="status-line" role="status"></span>
+          </div>
+        </article>
+      </div>
+    </section>
   </main>
-  <script src="app.js"></script>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <p class="footer-logo"><span class="brand-strong">AQI</span> <em>Field Guide</em></p>
+      <p>An offline-friendly field guide to India's National Air Quality Index: read the air, understand the band, act with care.</p>
+      <p class="footer-small">User-entered readings only. Not an official monitoring service and not medical advice.</p>
+    </div>
+    <div class="footer-credits">
+      <p class="panel-label">Sources &amp; data credits</p>
+      <ul class="credit-list">
+        <li>
+          <a href="https://cpcb.nic.in/National-Air-Quality-Index/" target="_blank" rel="noopener">Central Pollution Control Board — National Air Quality Index</a>
+          <span>Breakpoint tables, category names and health impacts.</span>
+        </li>
+        <li>
+          <a href="https://positivequotation.com/developers/public-domain-quotes-api" target="_blank" rel="noopener">Positive Quotation — Public Domain Quotes API</a>
+          <span>Live English proverbs with source provenance from Thomas Preston's dictionary via Project Gutenberg.</span>
+        </li>
+        <li>
+          <a href="https://remoteok.com" target="_blank" rel="noopener">Remote OK</a>
+          <span>Live remote job listings. Remote OK is the source of all job data shown here.</span>
+        </li>
+      </ul>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript-note">This field guide needs JavaScript for the AQI calculator, chart and live feeds. The CPCB breakpoint table and health guidance are still readable above.</div>
+  </noscript>
+
+  <script src="assets/vendor/gsap.min.js" defer></script>
+  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
